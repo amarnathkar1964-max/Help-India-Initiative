@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isValidUser(data) {
+      return data.uid is string && data.name is string && data.email is string;
+    }
+
+    match /users/{uid} {
+      allow read: if isAuthenticated();
+      allow create, update: if isOwner(uid) && isValidUser(request.resource.data);
+    }
+
+    match /needs/{needId} {
+      allow read: if true;
+      allow create: if isAuthenticated();
+      allow update, delete: if isAuthenticated() && (resource.data.authorUid == request.auth.uid);
+    }
+
+    match /notifications/{notifId} {
+      allow read, update: if isAuthenticated() && (resource.data.toUid == request.auth.uid || resource.data.toEmail == request.auth.token.email);
+      allow create: if isAuthenticated();
+    }
+  }
+}

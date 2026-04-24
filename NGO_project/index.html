@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HELP INDIA INTIATIVE - Smart Resource Allocation</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <!-- Leaflet JS/CSS Fallback for Maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- FEATURE 4: PWA MANIFEST -->
+    <link id="manifest-link" rel="manifest">
+
+    <style>
+        /* --- NOTIFICATION UI --- */
+        #notif-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #e74c3c;
+            color: white;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 0.65rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid white;
+            font-weight: bold;
+        }
+        
+        .notif-item {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.2s;
+            cursor: pointer;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+        
+        .notif-item:hover {
+            background: #f8f9f8;
+        }
+        
+        .notif-item.unread {
+            background: #f0f7f0;
+            border-left: 3px solid #1a2e1a;
+        }
+        
+        .notif-from {
+            font-weight: 700;
+            color: #1a2e1a;
+        }
+        
+        .notif-time {
+            font-size: 0.7rem;
+            opacity: 0.5;
+            margin-top: 4px;
+        }
+
+        :root {
+            --bg-color: #E8EDE6;
+            --text-color: #1A2E1A;
+            --card-bg: #FFFFFF;
+            --accent-color: #1A2E1A;
+            --high-priority: #d9534f;
+            --medium-priority: #f0ad4e;
+            --low-priority: #5cb85c;
+            --font-family: 'DM Sans', sans-serif;
+            --success-color: #28a745;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: var(--font-family);
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding-top: 70px;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        
+        /* Modern Sticky Navbar */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 72px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(12px);
+            z-index: 1000;
+            border-bottom: 1px solid rgba(26, 46, 26, 0.08);
+            display: flex;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+        .navbar .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+        .nav-left { flex: 0 0 auto; display: flex; align-items: center; }
+        .nav-center { flex: 1; display: flex; justify-content: center; gap: 30px; }
+        .nav-right { flex: 0 0 auto; display: flex; align-items: center; gap: 12px; }
+
+        .nav-logo { 
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700; 
+            font-size: 1rem; 
+            letter-spacing: 0.5px; 
+            color: var(--accent-color); 
+            text-decoration: none; 
+            white-space: nowrap;
+            transform: translateX(-15px);
+        }
+        .nav-logo-icon { width: 32px; height: 32px; color: var(--success-color); }
+        
+        .nav-links a, .nav-item { 
+            text-decoration: none; 
+            color: var(--accent-color); 
+            font-weight: 500; 
+            font-size: 0.9rem; 
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            opacity: 0.8;
+        }
+        .nav-links a:hover, .nav-item:hover { opacity: 1; color: var(--success-color); }
+
+        /* Icon styling */
+        .nav-icon { width: 18px; height: 18px; stroke-width: 2px; }
+
+        /* Button Hierarchy in Nav */
+        .nav-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .nav-btn-primary { 
+            background: #E8EDE6; 
+            color: #1A2E1A; 
+            border: 1px solid rgba(26, 46, 26, 0.1); 
+        }
+        .nav-btn-primary:hover { background: #1A2E1A; color: white; }
+        
+        .nav-btn-secondary { 
+            border: 1px solid rgba(26, 46, 26, 0.2); 
+            color: var(--accent-color); 
+        }
+        .nav-btn-secondary:hover { background: rgba(26, 46, 26, 0.05); }
+
+        .nav-icon-btn {
+            padding: 8px;
+            color: var(--accent-color);
+            opacity: 0.7;
+            transition: opacity 0.2s;
+        }
+        .nav-icon-btn:hover { opacity: 1; }
+
+        .nav-btn-donate {
+            padding: 8px 20px;
+            background: #d9534f;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 4px 10px rgba(217, 83, 79, 0.15);
+        }
+
+        /* Mobile Menu */
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 5px;
+            z-index: 1001;
+        }
+        .mobile-nav {
+            position: fixed;
+            top: 72px;
+            left: 0;
+            width: 100%;
+            height: calc(100vh - 72px);
+            background: white;
+            z-index: 999;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            transform: translateY(-100%);
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 0;
+        }
+        .mobile-nav.open {
+            transform: translateY(0);
+            visibility: visible;
+            opacity: 1;
+        }
+        .mobile-nav-item {
+            font-size: 1.2rem;
+            font-weight: 600;
+            padding: 15px 0;
+            border-bottom: 1px solid #f0f0f0;
+            color: var(--accent-color);
+            text-decoration: none;
+        }
+
+        /* Hero Section */
+        .hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            text-align: left;
+            min-height: calc(100vh - 70px);
+            padding: 80px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-content { flex: 1; max-width: 600px; z-index: 2; }
+        .hero-visual { flex: 1; display: flex; justify-content: flex-end; position: relative; z-index: 2; height: 500px; }
+        
+        .stat-line { font-size: 0.85rem; color: #666; margin-top: -10px; margin-bottom: 25px; display: flex; align-items: center; gap: 8px; }
+        .live-dot { width: 8px; height: 8px; background: #28a745; border-radius: 50%; }
+
+        .brand-label { font-size: 1.2rem; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; opacity: 0.8; }
+        .hero h1 { font-size: clamp(2.5rem, 5vw, 3.8rem); font-weight: 700; line-height: 1.1; margin: 15px 0; }
+        .hero p.subtitle { font-size: 1.15rem; max-width: 100%; margin: 0 0 20px; opacity: 0.8; }
+        
+        .cta-buttons { display: flex; gap: 15px; flex-wrap: wrap; justify-content: flex-start; }
+
+        .critical-alert-link { 
+            display: inline-flex; 
+            align-items: center; 
+            gap: 10px; 
+            margin-top: 35px; 
+            font-size: 0.9rem; 
+            font-weight: 600; 
+            color: var(--accent-color); 
+            text-decoration: none; 
+            opacity: 0.9;
+            transition: transform 0.3s ease;
+        }
+        .critical-alert-link:hover { transform: translateY(-2px); }
+        .blinking-dot { width: 8px; height: 8px; background: #d9534f; border-radius: 50%; animation: blink 1s infinite; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+        .btn { padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: 700; transition: all 0.3s ease; border: 2px solid transparent; cursor: pointer; }
+        .btn-filled { background-color: var(--accent-color); color: var(--card-bg); }
+        .btn-filled:hover { opacity: 0.9; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .btn-outline { border-color: var(--accent-color); color: var(--accent-color); }
+        .btn-outline:hover { background-color: var(--accent-color); color: var(--card-bg); transform: translateY(-2px); }
+        
+        #hero-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; opacity: 0.4; }
+        
+        /* Refined Phone Mockup Visual */
+        .hero-visual {
+            perspective: 1000px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        .phone-mockup {
+            width: 280px;
+            height: 570px;
+            background: #0D170D;
+            border-radius: 48px;
+            position: relative;
+            transform: rotateY(-15deg);
+            animation: float 6s ease-in-out infinite;
+            z-index: 2;
+            padding: 12px;
+            margin-right: 120px;
+            box-shadow: 
+                inset 0 0 0 2px rgba(255,255,255,0.05),
+                inset 0 0 15px rgba(0,0,0,0.5);
+        }
+        
+        .phone-screen { 
+            width: 100%;
+            height: 100%;
+            background: #F1F8F1; 
+            border-radius: 36px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .phone-notch {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 25px;
+            background: #0D170D;
+            border-bottom-left-radius: 18px;
+            border-bottom-right-radius: 18px;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .phone-speaker {
+            width: 35px;
+            height: 4px;
+            background: #1A2E1A;
+            border-radius: 2px;
+            opacity: 0.5;
+        }
+        @keyframes float { 
+            0% { transform: rotateY(-15deg) translateY(0); } 
+            50% { transform: rotateY(-15deg) translateY(-20px); } 
+            100% { transform: rotateY(-15deg) translateY(0); } 
+        }
+        
+        .mini-map-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: -50px;
+            background-color: #f8f9fa;
+            background-image: 
+                linear-gradient(rgba(0,0,0,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,0,0,0.02) 1px, transparent 1px),
+                url('ngo image.jpeg');
+            background-size: 25px 25px, 25px 25px, cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        .live-badge-mini {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 100px;
+            font-size: 0.65rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            z-index: 10;
+        }
+        .live-badge-mini .dot {
+            width: 6px;
+            height: 6px;
+            background: #2ecc71;
+            border-radius: 50%;
+            animation: blink 1s infinite;
+        }
+
+        .map-pin {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            z-index: 5;
+            border: 2px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        .map-pin::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 5px;
+            height: 5px;
+            background: white;
+            border-radius: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+        }
+        .map-pin::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(45deg);
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: inherit;
+            opacity: 0.4;
+            animation: pulse-pin 2s infinite;
+        }
+        @keyframes pulse-pin {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 0.6; }
+            100% { transform: translate(-50%, -50%) scale(3); opacity: 0; }
+        }
+        
+        .pin-red { background: #E74C3C; top: 120px; left: 80px; }
+        .pin-orange { background: #F39C12; top: 250px; left: 160px; }
+        .pin-green { background: #27AE60; top: 380px; left: 60px; }
+        .pin-red-2 { background: #E74C3C; top: 320px; left: 180px; }
+
+        .mini-match-notif {
+            position: absolute;
+            bottom: 30px;
+            left: 15px;
+            right: 15px;
+            background: white;
+            padding: 10px;
+            border-radius: 12px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            z-index: 6;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: slideInNotif 0.5s ease;
+        }
+        @keyframes slideInNotif {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .mini-match-notif .notif-icon { font-size: 1rem; }
+        .mini-match-notif .notif-title { display: block; font-weight: 700; color: #1A2E1A; }
+        .mini-match-notif .notif-sub { color: #666; font-size: 0.6rem; }
+        .notif-icon {
+            width: 32px;
+            height: 32px;
+            background: #E8EDE6;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #28a745;
+            font-size: 1.1rem;
+        }
+        .notif-text {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+        }
+        .notif-title { font-weight: 700; font-size: 0.85rem; color: #1A2E1A; }
+        .notif-sub { font-size: 0.75rem; color: #666; }
+
+        /* Content Sections */
+        .content-section { padding: 80px 0; }
+        h2 { font-size: 2.5rem; font-weight: 700; margin-bottom: 40px; text-align: center; }
+
+        /* Map Section */
+        #map-container { position: relative; }
+        #map { height: 500px; width: 100%; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .map-controls { text-align: center; margin-bottom: 20px; }
+        
+        .custom-zoom-controls {
+            position: absolute;
+            right: 15px;
+            bottom: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 1000;
+        }
+        .custom-zoom-controls button {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            user-select: none;
+        }
+        .custom-zoom-controls button:hover {
+            background: #f8f8f8;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.15);
+        }
+        .custom-zoom-controls button:active {
+            transform: translateY(0);
+        }
+        
+        /* Forms */
+        .form-wrapper { max-width: 600px; margin: 0 auto; background-color: var(--card-bg); padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        form { display: flex; flex-direction: column; gap: 20px; }
+        input, select, textarea, .form-btn { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #ccc; background-color: #f9f9f9; font-family: var(--font-family); font-size: 1rem; }
+        textarea { min-height: 120px; resize: vertical; }
+        .form-btn { background-color: var(--accent-color); color: var(--card-bg); border: none; cursor: pointer; transition: opacity 0.3s ease; font-weight: 700; }
+        .form-btn:hover { opacity: 0.85; }
+        .location-group { display: flex; gap: 10px; align-items: center; }
+        .location-group input { flex-grow: 1; }
+
+        /* FEATURE 1: AI CLASSIFIER */
+        .ai-classifier-container { background: var(--card-bg); border-radius: 12px; padding: 40px; max-width: 800px; margin: 0 auto; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        #ai-result-card { margin-top: 30px; padding: 25px; border-radius: 12px; border: 1px solid #eee; display: none; background: #fafafa; }
+        .progress-bar { width: 100%; background: #eee; border-radius: 100px; height: 12px; margin: 10px 0; position: relative; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--success-color); width: 0%; transition: width 1s cubic-bezier(0.1, 0, 0.3, 1); }
+        .badge { display: inline-block; padding: 4px 12px; border-radius: 100px; font-size: 0.8rem; font-weight: 700; color: white; text-transform: uppercase; }
+        .badge.high { background: var(--high-priority); }
+        .badge.medium { background: var(--medium-priority); }
+        .badge.low { background: var(--low-priority); }
+        .skill-tag { display: inline-block; background: #e0e7e0; color: #1a2e1a; padding: 4px 12px; border-radius: 100px; font-size: 0.85rem; margin: 4px; }
+        .spinner { width: 24px; height: 24px; border: 3px solid rgba(0,0,0,0.1); border-top-color: var(--accent-color); border-radius: 50%; animation: spin 0.8s linear infinite; display: none; margin-left: 10px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* FEATURE 2: SMART MATCH PANEL */
+        .match-card { background: var(--card-bg); border-radius: 12px; padding: 25px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 2px solid transparent; transition: all 0.3s ease; display: flex; align-items: center; justify-content: space-between; }
+        .match-card.matched-highlight { border-color: var(--success-color); box-shadow: 0 0 15px rgba(40, 167, 69, 0.2); animation: matchGlow 2s infinite; }
+        @keyframes matchGlow { 0% { border-color: var(--success-color); } 50% { border-color: #7ef19d; } 100% { border-color: var(--success-color); } }
+        .match-score-bar { height: 8px; border-radius: 4px; background: #eee; margin-top: 10px; width: 150px; }
+        .match-score-fill { height: 100%; border-radius: 4px; }
+
+        /* FEATURE 3: VOLUNTEER PASSPORT */
+        .passport-card { background: #fff; width: 350px; border-radius: 16px; padding: 30px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); text-align: center; border: 1px solid #eee; margin: 20px auto; position: relative; }
+        .passport-avatar { width: 80px; height: 80px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 700; color: white; }
+        .passport-id { font-size: 0.75rem; color: #888; margin-bottom: 10px; }
+        .passport-score { font-size: 1.1rem; margin: 15px 0; }
+        .passport-footer { display: flex; gap: 10px; margin-top: 20px; }
+
+        /* FEATURE 4: INSTALL BANNER */
+        #offline-banner { position: fixed; top: 0; left: 0; width: 100%; background: #f0ad4e; color: #1a2e1a; text-align: center; padding: 8px; z-index: 1000; display: none; font-size: 0.9rem; font-weight: 600; }
+        .install-btn-nav { font-size: 0.9rem; margin-top: 10px; }
+
+        /* FEATURE 5: WHATSAPP SIMULATION */
+        .alert-toast { position: fixed; bottom: 30px; right: 30px; background: #25D366; color: white; padding: 16px 24px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); display: none; z-index: 1000; align-items: center; gap: 12px; animation: slideIn 0.5s ease; }
+        .alert-toast.show { display: flex; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        .alerts-log { max-width: 800px; margin: 50px auto 0; background: var(--card-bg); padding: 30px; border-radius: 12px; }
+        .alert-card { display: flex; align-items: center; gap: 15px; padding: 15px; border-bottom: 1px solid #eee; }
+        .alert-card:last-child { border: none; }
+        .delivered-badge { font-size: 0.7rem; background: #e7f9ee; color: #25d366; padding: 2px 8px; border-radius: 4px; font-weight: 700; }
+
+        /* Donation Button - Refined to match brand */
+        .btn-donate {
+            background-color: #C0392B;
+            color: #FFFFFF;
+            font-weight: 700;
+            padding: 10px 24px;
+            border-radius: 8px;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(217, 83, 79, 0.2);
+            font-size: 0.95rem;
+        }
+        .btn-donate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(217, 83, 79, 0.3);
+            opacity: 0.9;
+        }
+        .heart-icon {
+            display: inline-block;
+            animation: heartbeat 2s ease-in-out infinite;
+            filter: drop-shadow(0 0 2px rgba(255,255,255,0.3));
+        }
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            10% { transform: scale(1.2); }
+            20% { transform: scale(1); }
+            30% { transform: scale(1.1); }
+            40% { transform: scale(1); }
+        }
+
+        /* Donation Modal - Refined */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(26, 46, 26, 0.7);
+            backdrop-filter: blur(8px);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .modal-content {
+            background: white;
+            width: 100%;
+            max-width: 450px;
+            border-radius: 12px;
+            position: relative;
+            padding: 40px;
+            text-align: center;
+            animation: modalPop 0.4s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.25);
+        }
+        @keyframes modalPop {
+            from { transform: translateY(20px) scale(0.95); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 32px;
+            height: 32px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            color: #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            transition: all 0.3s;
+        }
+        .modal-close:hover { background: #eee; color: #333; transform: rotate(90deg); }
+        .modal-title { font-size: 1.7rem; margin-bottom: 12px; font-weight: 700; color: var(--accent-color); }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s;
+            color: #666;
+            font-weight: 500;
+        }
+        .tab-btn.active {
+            color: var(--accent-color);
+            border-bottom: 2px solid var(--accent-color);
+            font-weight: 700;
+        }
+        .tab-btn:hover:not(.active) {
+            color: #333;
+            background: rgba(26, 46, 26, 0.05);
+            border-radius: 6px;
+        }
+        .modal-subtitle { font-size: 1rem; color: #666; margin-bottom: 30px; line-height: 1.5; opacity: 0.9; }
+        .preset-amounts { display: flex; gap: 12px; margin-bottom: 15px; }
+        .amount-btn {
+            flex: 1;
+            padding: 14px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--accent-color);
+        }
+        .amount-btn:hover { border-color: var(--high-priority); color: var(--high-priority); background: #fff8f8; }
+        .amount-btn.active { border-color: var(--high-priority); background: var(--high-priority); color: #fff; }
+        .custom-amount { position: relative; margin-bottom: 25px; }
+        .custom-amount input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            text-align: center;
+            background: #fafafa;
+        }
+        .custom-amount input:focus { outline: none; border-color: var(--accent-color); background: white; }
+        .payment-note { font-size: 0.8rem; color: #888; margin-top: 15px; margin-bottom: 20px; display: block; }
+
+        @media (max-width: 1100px) {
+            .nav-center, .nav-right .desktop-only { display: none; }
+            .mobile-menu-btn { display: block; }
+            .hero-content { max-width: 100%; text-align: center; }
+            .cta-buttons { justify-content: center; }
+        }
+        @media (max-width: 900px) {
+            body { padding-top: 60px; }
+            .navbar { height: 60px; }
+            .hero { flex-direction: column; text-align: center; padding: 60px 0; min-height: auto; }
+            .hero-content { flex-basis: auto; margin-bottom: 60px; padding: 0 20px; }
+            .hero p.subtitle { margin: 0 auto 30px; }
+            .stat-line { justify-content: center; }
+            .hero-visual { justify-content: center; width: 100%; height: auto; }
+            .phone-mockup { width: 220px; height: 440px; }
+            #hero-canvas { opacity: 0.2; }
+        }
+    </style>
+</head>
+<body>
+    <div id="offline-banner">You're offline — showing cached data</div>
+
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-left">
+                <a href="#" class="nav-logo">
+                    <svg class="nav-logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m11 17 2 2 6-6"></path>
+                        <path d="m18 14 2.5 2.5a3.34 3.34 0 0 1 0 4.7 3.34 3.34 0 0 1-4.7 0L13 18.5"></path>
+                        <path d="m5 14-2.5 2.5a3.34 3.34 0 0 0 0 4.7 3.34 3.34 0 0 0 4.7 0L11 17.5"></path>
+                        <path d="M15 13V9a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"></path>
+                    </svg>
+                    <span>HELP INDIA INTIATIVE</span>
+                </a>
+            </div>
+
+            <div class="nav-center desktop-only">
+                <a href="#dashboard" class="nav-item">About</a>
+                <a href="#live-map" class="nav-item">
+                    <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                    Live Map
+                </a>
+            </div>
+
+            <div class="nav-right">
+                <a href="#submit-need" class="nav-btn nav-btn-primary desktop-only">
+                    <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    Submit Request
+                </a>
+                <a href="#register-volunteer" class="nav-btn nav-btn-secondary desktop-only">
+                    <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                    Become a Volunteer
+                </a>
+                <button class="nav-btn-donate" onclick="openDonationModal()">
+                    <span class="heart-icon">❤️</span> Donate
+                </button>
+                <div class="desktop-only" style="display: flex; gap: 5px; margin-left: 10px;">
+                    <button id="nav-signin-btn" class="nav-icon-btn" title="Sign In" onclick="signInWithGoogle()">
+                        <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </button>
+                    <button class="nav-icon-btn" title="Help & Support" onclick="showHelp()">
+                        <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                        </svg>
+                    </button>
+                    <div id="user-profile-header" style="display: none; align-items: center; gap: 8px; margin-left: 10px;">
+                        <div id="notification-bell-container" style="position: relative; margin-right: 15px;">
+                            <button class="nav-icon-btn" onclick="toggleNotifDropdown()">
+                                <svg class="nav-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                                </svg>
+                                <span id="notif-badge" style="display: none;">0</span>
+                            </button>
+                            <div id="notif-dropdown" class="dropdown-menu" style="display: none; position: absolute; top: 100%; right: -50px; background: white; border: 1px solid #ddd; min-width: 300px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); border-radius: 12px; margin-top: 15px; z-index: 1000; overflow: hidden;">
+                                <div style="padding: 15px; background: #f8f9f8; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-weight: 800; font-family: Outfit; color: #1a2e1a;">Notifications</span>
+                                    <button onclick="markAllNotifsRead()" style="font-size: 0.75rem; border: none; background: none; color: #28a745; cursor: pointer; font-weight: 600;">Mark all as read</button>
+                                </div>
+                                <div id="notif-list" style="max-height: 400px; overflow-y: auto;">
+                                    <p style="padding: 30px; opacity: 0.5; font-size: 0.85rem; text-align: center;">You're all caught up!</p>
+                                </div>
+                            </div>
+                        </div>
+                        <img id="user-avatar-small" referrerPolicy="no-referrer" style="width: 32px; height: 32px; border-radius: 50%;">
+                        <span id="user-name-small" class="desktop-only" style="font-size: 0.8rem; font-weight: 600;"></span>
+                        <button onclick="signOutUser()" style="background: none; border: none; cursor: pointer; opacity: 0.6; font-size: 0.7rem;">Sign Out</button>
+                    </div>
+                </div>
+                <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
+                    <svg id="menu-icon" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Mobile Navigation Overlay -->
+    <div class="mobile-nav" id="mobile-nav">
+        <a href="#dashboard" class="mobile-nav-item" onclick="toggleMobileMenu()">About</a>
+        <a href="#live-map" class="mobile-nav-item" onclick="toggleMobileMenu()">Live Map</a>
+        <a href="#submit-need" class="mobile-nav-item" onclick="toggleMobileMenu()">Submit Request</a>
+        <a href="#register-volunteer" class="mobile-nav-item" onclick="toggleMobileMenu()">Become a Volunteer</a>
+        <a href="#" class="mobile-nav-item" onclick="signInWithGoogle(); toggleMobileMenu()">Sign In</a>
+        <a href="#" class="mobile-nav-item" onclick="showHelp(); toggleMobileMenu()">Help</a>
+    </div>
+
+    <header class="hero container">
+        <div class="hero-content">
+            <p class="brand-label">HELP INDIA INTIATIVE</p>
+            <h1>Smart Resource Allocation for Communities</h1>
+            <p class="subtitle">Match volunteers with urgent needs, visualized in real time.</p>
+            <div class="stat-line">
+                <span class="live-dot"></span>
+                <span>Live — 247 volunteers across 12 cities</span>
+            </div>
+            <div class="cta-buttons">
+                <a href="#submit-need" class="btn btn-filled">Submit a Need</a>
+                <a href="#live-map" class="btn btn-outline">Live Map</a>
+                <a href="#register-volunteer" class="btn btn-outline">Become a Volunteer</a>
+                <button id="pwa-install-btn" class="btn btn-outline" style="display: none;">Install App</button>
+            </div>
+            <a href="#live-map" class="critical-alert-link">
+                <span class="blinking-dot"></span>
+                <span>3 critical needs reported in the last hour</span>
+            </a>
+        </div>
+        <div class="hero-visual">
+            <div class="phone-mockup">
+                <div class="phone-notch">
+                    <div class="phone-speaker"></div>
+                </div>
+                <div class="phone-screen">
+                    <div class="mini-map-bg"></div>
+                    <div class="map-pin pin-red"></div>
+                    <div class="map-pin pin-orange"></div>
+                    <div class="map-pin pin-green"></div>
+                    <div class="map-pin pin-red-2"></div>
+                    
+                    <div class="mini-match-notif">
+                        <div class="notif-icon">✅</div>
+                        <div class="notif-text">
+                            <span class="notif-title">Match Found</span>
+                            <span class="notif-sub">Rahul S. is 1.2km away</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <canvas id="hero-canvas"></canvas>
+    </header>
+
+    <main class="container">
+        <div id="donation-modal" class="modal-overlay" onclick="closeDonationModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <button class="modal-close" onclick="closeDonationModal()">×</button>
+            <h2 class="modal-title">Support the Mission 💚</h2>
+            <p class="modal-subtitle">Your contribution helps connect volunteers with communities in need</p>
+            
+            <div class="preset-amounts">
+                <button class="amount-btn" onclick="selectAmount(100, this)">₹100</button>
+                <button class="amount-btn" onclick="selectAmount(500, this)">₹500</button>
+                <button class="amount-btn" onclick="selectAmount(1000, this)">₹1000</button>
+            </div>
+            
+            <div class="custom-amount">
+                <input type="number" id="custom-donation-input" placeholder="Custom Amount (₹)" oninput="clearPresets()">
+            </div>
+            
+            <button class="btn btn-filled" style="background:var(--high-priority); color: white; width: 100%; font-size: 1.1rem; padding: 16px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer;" onclick="processDonation()">Donate Now</button>
+            <small class="payment-note">Redirects to secure UPI / Razorpay gateway</small>
+        </div>
+    </div>
+
+    <!-- Dashboard Section -->
+        <section id="dashboard" class="content-section">
+            <h2>About Help India Initiative</h2>
+            <div style="max-width: 800px; margin: 0 auto 40px; text-align: center; font-size: 1.15rem; line-height: 1.8; opacity: 0.9;">
+                <p>Help India Initiative is a smart platform that connects people in need with nearby volunteers in real time. Using AI and location-based matching, we prioritize urgent requests and ensure help reaches quickly and efficiently.</p>
+            </div>
+        </section>
+
+        <!-- LIVE MAP SECTION -->
+        <section id="live-map" class="content-section">
+            <h2>Live Needs Map</h2>
+            <div id="map-container">
+                <div class="map-controls">
+                    <button class="btn btn-outline" onclick="findNeedsNearMe()">Find Needs Near Me (10km)</button>
+                    <button class="btn btn-outline" onclick="resetMapFilter()">Show All Needs</button>
+                </div>
+                <div id="map"></div>
+                <div class="custom-zoom-controls">
+                    <button onclick="MapManager.zoom(1)" title="Zoom In">+</button>
+                    <button onclick="MapManager.zoom(-1)" title="Zoom Out">−</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- FEATURE 1: AI NEED CLASSIFIER -->
+        <section id="ai-classifier" class="content-section">
+            <h2>Describe the Need — Let AI Analyze It</h2>
+            <div class="ai-classifier-container">
+                <p style="margin-bottom: 20px; opacity: 0.8;">Describe the situation in plain language. Our AI will classify the urgency, category, and resources required.</p>
+                <textarea id="ai-input" placeholder="E.g. 40 elderly people in Sector 12 have no food for 3 days due to flooding..."></textarea>
+                <div style="display: flex; align-items: center; justify-content: center; margin-top: 20px;">
+                    <button id="ai-analyze-btn" class="btn btn-filled" onclick="analyzeNeedWithAI()">Analyze with AI ✨</button>
+                    <div id="ai-spinner" class="spinner"></div>
+                </div>
+
+                <div id="ai-result-card">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        <div>
+                            <h3 id="ai-res-summary">Analyzing...</h3>
+                            <p id="ai-res-category" style="margin-top: 5px; font-weight: 500;"></p>
+                        </div>
+                        <div id="ai-res-urgency"></div>
+                    </div>
+                    
+                    <div style="margin-top: 20px;">
+                        <span style="font-size: 0.9rem; font-weight: 700;">Priority Score: <span id="ai-res-score">0</span>/10</span>
+                        <div class="progress-bar">
+                            <div id="ai-res-progress" class="progress-fill"></div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top: 15px;">
+                        <p style="font-size: 0.9rem; margin-bottom: 8px;"><strong>Suggested Skills:</strong></p>
+                        <div id="ai-res-skills"></div>
+                    </div>
+
+                    <div style="margin-top: 10px;">
+                        <p style="font-size: 0.9rem;"><strong>Volunteers Needed:</strong> <span id="ai-res-volunteers">0</span></p>
+                    </div>
+
+                    <button class="btn btn-outline" style="width: 100%; margin-top: 25px;" onclick="autofillForm()">Auto-fill Form ↓</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Submit Need Form Section -->
+        <section id="submit-need" class="content-section">
+            <h2>Submit a Community Need</h2>
+            <div class="form-wrapper">
+                <form id="need-form">
+                    <input type="text" id="need-title" placeholder="Need Title" required>
+                    <input type="tel" id="need-phone" placeholder="Contact Phone Number" required>
+                    <select id="need-category" required>
+                        <option value="" disabled selected>Select Category</option>
+                        <option value="Food">Food</option>
+                        <option value="Health">Health</option>
+                        <option value="Education">Education</option>
+                        <option value="Shelter">Shelter</option>
+                        <option value="Transport">Transport</option>
+                    </select>
+                    <select id="need-urgency" required>
+                        <option value="" disabled selected>Select Urgency</option>
+                        <option value="HIGH">High</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="LOW">Low</option>
+                    </select>
+                    <input type="number" id="volunteers-needed" placeholder="Number of Volunteers Needed" min="1" required>
+                    <div class="location-group">
+                        <input type="text" id="need-lat" placeholder="Latitude (Click map above)" required>
+                        <input type="text" id="need-lng" placeholder="Longitude (Click map above)" required>
+                    </div>
+                    <button type="button" class="form-btn" style="background: #e0e7e0; color: #1a2e1a; margin-bottom: 10px;" onclick="autofillLocation()">Use My Current Location</button>
+                    <button type="submit" class="form-btn">Submit Need</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Volunteer Registration Section -->
+        <section id="register-volunteer" class="content-section">
+            <h2 id="volunteer-section-title">Volunteer with Us</h2>
+            
+            <div class="volunteer-tabs" style="display: flex; gap: 20px; justify-content: center; margin-bottom: 30px;">
+                <button class="tab-btn active" id="tab-register" onclick="switchVolunteerTab('register')">New Registration</button>
+                <button class="tab-btn" id="tab-login" onclick="switchVolunteerTab('login')">Volunteer Sign In</button>
+            </div>
+
+            <div class="form-wrapper" id="volunteer-form-container">
+                <div id="register-auth-required" style="text-align: center; padding: 20px;">
+                    <p style="margin-bottom: 20px; opacity: 0.8;">To join our community as a volunteer, please sign in with your Google account first. This helps us ensure secure coordination and real-time alerts.</p>
+                    <button class="form-btn" style="display: flex; align-items: center; justify-content: center; gap: 12px; background: white; color: #1a2e1a; border: 1px solid #ddd;" onclick="signInWithGoogle()">
+                        <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/><path d="M1 1h22v22H1z" fill="none"/></svg>
+                        Sign in with Google to Register
+                    </button>
+                </div>
+                <form id="volunteer-form" style="display: none;">
+                    <input type="text" id="volunteer-name" placeholder="Your Full Name" required>
+                    <input type="text" id="volunteer-skills" placeholder="Skills (comma separated tags, e.g. cooking, medical, teaching)" required>
+                    <input type="text" id="volunteer-availability" placeholder="Availability (e.g. Weekends, Weekdays 5-8pm)" required>
+                    <div id="volunteer-gps-status" style="font-size: 0.8rem; margin-bottom: -10px; opacity: 0.7;"></div>
+                    <input type="hidden" id="volunteer-lat">
+                    <input type="hidden" id="volunteer-lng">
+                    <button type="button" class="form-btn" style="background: #e0e7e0; color: #1a2e1a; border: 2px dashed #1a2e1a;" onclick="getVolunteerGPS()">Capture My Location (GPS) *Required</button>
+                    <button type="submit" class="form-btn">Join as Volunteer</button>
+                </form>
+            </div>
+
+            <div class="form-wrapper" id="volunteer-login-container" style="display: none;">
+                <p style="margin-bottom: 25px; opacity: 0.7; text-align: center;">Sign in with your Google account to access your volunteer profile and coordinate local help.</p>
+                <button class="form-btn" style="display: flex; align-items: center; justify-content: center; gap: 12px; background: white; color: #1a2e1a; border: 1px solid #ddd; margin-bottom: 20px;" onclick="signInWithGoogle()">
+                    <svg viewBox="0 0 24 24" width="20" height="20" xmlns="http://www.w3.org/2000/svg"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.66l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/><path d="M1 1h22v22H1z" fill="none"/></svg>
+                    Sign in with Google
+                </button>
+            </div>
+
+            <div id="passport-display" style="display:none; text-align: center; margin-top: 40px;">
+                <div style="background: #E8EDE6; padding: 20px; border-radius: 12px; display: inline-block; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
+                    <h3 id="welcome-msg">Welcome to the Community!</h3>
+                    <p>Your Volunteer Passport is ready.</p>
+                    <div id="passport-card-target"></div>
+                    <button class="btn btn-outline" style="margin-top: 20px;" onclick="location.href='#live-map'; findNeedsNearMe();">Find Needs Near Me Now</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- FEATURE 2: SMART MATCH PANEL -->
+        <section id="smart-match" class="content-section">
+            <h2>Smart Volunteer Matching</h2>
+            <div style="text-align: center; margin-bottom: 40px;">
+                <button class="btn btn-filled" onclick="runSmartMatch()">Run Smart Match 🔄</button>
+            </div>
+            <div id="match-results-container">
+                <!-- Match results will be injected here -->
+            </div>
+        </section>
+
+        <!-- FEATURE 5: ALERTS LOG -->
+        <section id="alerts-log-section" class="content-section">
+            <h2>Alerts Log</h2>
+            <div class="alerts-log" id="alerts-log-container">
+                <p style="text-align: center; opacity: 0.5;">No active alerts yet.</p>
+            </div>
+        </section>
+
+        <!-- Community Impact Section -->
+        <section id="community-impact" class="content-section">
+            <h2>Community Impact</h2>
+            <div id="chart-container" style="position: relative; height: 350px; max-width: 800px; margin: 0 auto;">
+                <canvas id="needs-chart"></canvas>
+            </div>
+        </section>
+    </main>
+
+    <!-- WhatsApp Alert Toast -->
+    <div id="whatsapp-alert" class="alert-toast">
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l2.18-2.18a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span>🔔 Alert Sent</span>
+    </div>
+
+    <!-- Generic Snackbar / Toast -->
+    <div id="generic-toast" class="alert-toast" style="background: #1A2E1A;"></div>
+
+    <!-- Script imports -->
+    <script type="module">
+        import { GoogleGenAI } from "@google/genai";
+        import { initializeApp } from "firebase/app";
+        import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from "firebase/auth";
+        import { getFirestore, collection, addDoc, query, where, onSnapshot, orderBy, serverTimestamp, updateDoc, doc, writeBatch } from "firebase/firestore";
+        import firebaseConfig from './firebase-applet-config.json';
+
+        // Firebase Initialization
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        
+        // Export to window for access in non-module scripts
+        window.auth = auth;
+        window.db = db;
+        window.collection = collection;
+        window.addDoc = addDoc;
+        window.query = query;
+        window.where = where;
+        window.onSnapshot = onSnapshot;
+        window.orderBy = orderBy;
+        window.updateDoc = updateDoc;
+        window.doc = doc;
+        window.writeBatch = writeBatch;
+
+        const provider = new GoogleAuthProvider();
+
+        // Global State
+        const geminiKey = process.env.GEMINI_API_KEY;
+        const ai = new GoogleGenAI({ apiKey: geminiKey });
+        let notificationListener = null;
+        let currentNotifications = [];
+
+        // --- AUTH HANDLERS ---
+        window.signInWithGoogle = async function() {
+            try {
+                await signInWithPopup(auth, provider);
+            } catch (error) {
+                if (error.code === 'auth/popup-closed-by-user') {
+                    showToast("Sign-in cancelled. Please keep the popup window open.");
+                } else {
+                    console.error("Auth Fail:", error);
+                    showToast("Sign-in failed. Please try again.");
+                }
+            }
+        };
+
+        window.signOutUser = async function() {
+            try {
+                if (notificationListener) notificationListener();
+                await signOut(auth);
+                showToast("Signed out successfully.");
+            } catch (error) {
+                console.error("Sign-out Fail:", error);
+            }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            const signinBtn = document.getElementById('nav-signin-btn');
+            const profileHeader = document.getElementById('user-profile-header');
+            const volunteerLogin = document.getElementById('volunteer-login-container');
+            const passportDisplay = document.getElementById('passport-display');
+
+            if (user) {
+                // User is signed in
+                if (signinBtn) signinBtn.style.display = 'none';
+                if (profileHeader) {
+                    profileHeader.style.display = 'flex';
+                    document.getElementById('user-avatar-small').src = user.photoURL;
+                    document.getElementById('user-name-small').textContent = user.displayName;
+                }
+                
+                // Real-time listener for notifications
+                setupNotificationListener(user);
+                
+                // Automatch or load profile
+                const vols = getVolunteers();
+                let vol = vols.find(v => v.email === user.email || v.name === user.displayName);
+                
+                if (vol) {
+                    currentVolunteer = vol;
+                    userLocation = { lat: vol.lat, lng: vol.lng };
+                    
+                    if (volunteerLogin) volunteerLogin.style.display = 'none';
+                    if (document.getElementById('volunteer-form-container')) document.getElementById('volunteer-form-container').style.display = 'none';
+                    document.querySelector('.volunteer-tabs').style.display = 'none';
+                    document.getElementById('volunteer-section-title').textContent = "Volunteer Profile";
+                    
+                    passportDisplay.style.display = 'block';
+                    document.getElementById('welcome-msg').textContent = `Welcome, ${vol.name}!`;
+                    renderPassport(vol);
+                } else {
+                    // Not a volunteer yet, show registration form, hide auth prompt
+                    if (volunteerLogin) volunteerLogin.style.display = 'none';
+                    document.getElementById('register-auth-required').style.display = 'none';
+                    document.getElementById('volunteer-form').style.display = 'block';
+                    document.getElementById('volunteer-name').value = user.displayName;
+                }
+                
+                showToast(`Welcome, ${user.displayName}`);
+            } else {
+                // User is signed out
+                if (signinBtn) signinBtn.style.display = 'block';
+                if (profileHeader) profileHeader.style.display = 'none';
+                
+                const registerAuth = document.getElementById('register-auth-required');
+                const volForm = document.getElementById('volunteer-form');
+                if (registerAuth) registerAuth.style.display = 'block';
+                if (volForm) volForm.style.display = 'none';
+
+                if (volunteerLogin && document.getElementById('tab-login').classList.contains('active')) {
+                    volunteerLogin.style.display = 'block';
+                }
+                passportDisplay.style.display = 'none';
+                document.querySelector('.volunteer-tabs').style.display = 'flex';
+                document.getElementById('volunteer-section-title').textContent = "Volunteer with Us";
+                currentVolunteer = null;
+            }
+        });
+
+        // --- FEATURE 1: AI ANALYZER ---
+        window.analyzeNeedWithAI = async function() {
+            const input = document.getElementById('ai-input').value;
+            if (!input.trim()) return;
+
+            const btn = document.getElementById('ai-analyze-btn');
+            const spinner = document.getElementById('ai-spinner');
+            const resultCard = document.getElementById('ai-result-card');
+
+            btn.disabled = true;
+            spinner.style.display = 'block';
+            resultCard.style.display = 'none';
+
+            try {
+                const response = await ai.models.generateContent({
+                    model: "gemini-3-flash-preview",
+                    contents: input,
+                    config: {
+                        systemInstruction: "You are a crisis classifier for NGOs. Return ONLY a valid JSON object, no markdown, no extra text: {urgency: HIGH/MEDIUM/LOW, category: Food/Health/Education/Shelter/Transport, volunteers_needed: number, priority_score: 1-10, summary: one line, suggested_skills: [array of 3 skills]}",
+                        responseMimeType: "application/json"
+                    }
+                });
+
+                const data = JSON.parse(response.text);
+                window.aiResult = data; // Store for autofill
+
+                document.getElementById('ai-res-summary').textContent = data.summary;
+                document.getElementById('ai-res-category').textContent = `Category: ${data.category}`;
+                document.getElementById('ai-res-urgency').innerHTML = `<span class="badge ${data.urgency.toLowerCase()}">${data.urgency}</span>`;
+                document.getElementById('ai-res-score').textContent = data.priority_score;
+                document.getElementById('ai-res-volunteers').textContent = data.volunteers_needed;
+                
+                const skillsContainer = document.getElementById('ai-res-skills');
+                skillsContainer.innerHTML = data.suggested_skills.map(s => `<span class="skill-tag">${s}</span>`).join('');
+                
+                document.getElementById('ai-res-progress').style.width = `${data.priority_score * 10}%`;
+                
+                resultCard.style.display = 'block';
+            } catch (error) {
+                console.error("AI Analysis failed:", error);
+                // Mock for demo
+                const mockData = {
+                    urgency: "HIGH",
+                    category: "Food",
+                    volunteers_needed: 15,
+                    priority_score: 9,
+                    summary: "Major food shortage in flood-affected residential area.",
+                    suggested_skills: ["Cook", "Driver", "Heavy Lifting"]
+                };
+                window.aiResult = mockData;
+                displayMockAI(mockData);
+            } finally {
+                btn.disabled = false;
+                spinner.style.display = 'none';
+            }
+        };
+
+        function displayMockAI(data) {
+            document.getElementById('ai-res-summary').textContent = data.summary + " (Demo Mock)";
+            document.getElementById('ai-res-category').textContent = `Category: ${data.category}`;
+            document.getElementById('ai-res-urgency').innerHTML = `<span class="badge ${data.urgency.toLowerCase()}">${data.urgency}</span>`;
+            document.getElementById('ai-res-score').textContent = data.priority_score;
+            document.getElementById('ai-res-volunteers').textContent = data.volunteers_needed;
+            document.getElementById('ai-res-skills').innerHTML = data.suggested_skills.map(s => `<span class="skill-tag">${s}</span>`).join('');
+            document.getElementById('ai-res-progress').style.width = `${data.priority_score * 10}%`;
+            document.getElementById('ai-result-card').style.display = 'block';
+        }
+
+        window.autofillForm = function() {
+            if (!window.aiResult) return;
+            document.getElementById('need-title').value = window.aiResult.summary;
+            document.getElementById('need-category').value = window.aiResult.category;
+            document.getElementById('need-urgency').value = window.aiResult.urgency;
+            document.getElementById('volunteers-needed').value = window.aiResult.volunteers_needed;
+            document.getElementById('submit-need').scrollIntoView();
+        };
+
+    </script>
+
+    <script>
+        // --- NAVBAR FUNCTIONALITY ---
+        function toggleMobileMenu() {
+            const nav = document.getElementById('mobile-nav');
+            const icon = document.getElementById('menu-icon');
+            nav.classList.toggle('open');
+            
+            if (nav.classList.contains('open')) {
+                icon.innerHTML = '<line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>';
+            } else {
+                icon.innerHTML = '<line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line>';
+            }
+        }
+
+        // --- GLOBAL STORAGE & DATA ---
+        let map, infoWindow;
+        let markers = [];
+        let userLocation = null;
+        let currentVolunteer = null;
+        let chartInstance;
+
+        const getNeeds = () => JSON.parse(localStorage.getItem('needs')) || [];
+        const saveNeeds = (needs) => localStorage.setItem('needs', JSON.stringify(needs));
+        const getVolunteers = () => JSON.parse(localStorage.getItem('volunteers')) || [];
+        const saveVolunteers = (vols) => localStorage.setItem('volunteers', JSON.stringify(vols));
+        const getAlertLog = () => JSON.parse(localStorage.getItem('alertLog')) || [];
+        const saveAlertLog = (log) => localStorage.setItem('alertLog', JSON.stringify(log));
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            preloadDummyData();
+            setupParticleCanvas();
+            renderChart();
+            runSmartMatch(true); // Initial demo load
+            renderAlertsLog();
+            populateVolunteerLogin();
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(p => {
+                    userLocation = { lat: p.coords.latitude, lng: p.coords.longitude };
+                });
+            }
+            MapManager.init();
+        });
+
+        function preloadDummyData() {
+            if (getNeeds().length === 0) {
+                const center = { lat: 10.7905, lng: 78.7047 }; // Trichy
+                const dummy = [
+                    { id: 1, title: "Emergency Water Supply", phoneNumber: "9876543210", category: "Food", urgency: "HIGH", volunteersNeeded: 5, volunteersMatched: 2, lat: 10.8005, lng: 78.7147, time: Date.now() - 100000 },
+                    { id: 2, title: "Medical Kit Distribution", phoneNumber: "9876543211", category: "Health", urgency: "HIGH", volunteersNeeded: 10, volunteersMatched: 4, lat: 10.7805, lng: 78.6947, time: Date.now() - 200000 },
+                    { id: 3, title: "Educational Aid Camp", phoneNumber: "9876543212", category: "Education", urgency: "LOW", volunteersNeeded: 3, volunteersMatched: 1, lat: 10.8105, lng: 78.7347, time: Date.now() - 300000 },
+                    { id: 4, title: "Temporary Shelter Build", phoneNumber: "9876543213", category: "Shelter", urgency: "MEDIUM", volunteersNeeded: 8, volunteersMatched: 5, lat: 10.7705, lng: 78.7247, time: Date.now() - 400000 },
+                    { id: 5, title: "Waste Management Drive", phoneNumber: "9876543214", category: "Transport", urgency: "MEDIUM", volunteersNeeded: 4, volunteersMatched: 0, lat: 10.7605, lng: 78.7047, time: Date.now() - 500000 }
+                ];
+                saveNeeds(dummy);
+            }
+            if (getVolunteers().length === 0) {
+                const dummyVols = [
+                    { name: "Rahul S.", skills: ["Driving", "First Aid"], availability: "Weekends", id: "VOL-1024", lat: 10.8, lng: 78.72, score: 85 },
+                    { name: "Priya M.", skills: ["Cooking", "Nursing"], availability: "Evenings", id: "VOL-4492", lat: 10.79, lng: 78.68, score: 92 },
+                    { name: "Arjun K.", skills: ["Teaching", "Logistics"], availability: "Full-time", id: "VOL-8821", lat: 10.78, lng: 78.71, score: 78 }
+                ];
+                saveVolunteers(dummyVols);
+            }
+        }
+
+        // --- MAPS ---
+        function initMap() {
+            const defaultCenter = { lat: 10.7905, lng: 78.7047 }; // Trichy
+            const bounds = {
+                north: 10.95,
+                south: 10.65,
+                west: 78.55,
+                east: 78.85,
+            };
+
+            map = new google.maps.Map(document.getElementById('map'), {
+                zoom: 13,
+                minZoom: 12,
+                center: defaultCenter,
+                mapId: '90f8735696489430', 
+                disableDefaultUI: true,
+                restriction: {
+                    latLngBounds: bounds,
+                    strictBounds: true
+                },
+                styles: [{ featureType: "all", elementType: "labels.text.fill", stylers: [{ color: "#1a2e1a" }] }]
+            });
+            infoWindow = new google.maps.InfoWindow();
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(p => {
+                    userLocation = { lat: p.coords.latitude, lng: p.coords.longitude };
+                    map.setCenter(userLocation);
+                });
+            }
+
+            map.addListener('click', (e) => {
+                document.getElementById('need-lat').value = e.latLng.lat().toFixed(6);
+                document.getElementById('need-lng').value = e.latLng.lng().toFixed(6);
+                showToast("Location selected on map");
+            });
+
+            renderMarkers();
+        }
+
+        function renderMarkers(filtered = null) {
+            if (MapManager.isLeaflet) {
+                return MapManager.renderLeafletMarkers(filtered);
+            }
+            if (!MapManager.isGoogle) return;
+
+            markers.forEach(m => m.setMap(null));
+            markers = [];
+            const data = filtered || getNeeds();
+
+            data.forEach(need => {
+                const color = need.urgency === 'HIGH' ? '#d9534f' : (need.urgency === 'MEDIUM' ? '#f0ad4e' : '#5cb85c');
+                const marker = new google.maps.Marker({
+                    position: { lat: need.lat, lng: need.lng },
+                    map: map,
+                    icon: {
+                        path: google.maps.SymbolPath.CIRCLE,
+                        scale: 10,
+                        fillColor: color,
+                        fillOpacity: 0.9,
+                        strokeWeight: 2,
+                        strokeColor: '#ffffff'
+                    }
+                });
+
+                marker.addListener('click', () => {
+                    const content = `
+                        <div style="color: #1a2e1a; font-family: DM Sans;">
+                            <h4 style="margin:0 0 5px">${need.title}</h4>
+                            <p style="margin:0 0 10px; font-size: 0.8rem; font-weight: 700; color: ${color}">${need.urgency} URGENCY</p>
+                            <p style="margin:0">Category: ${need.category}</p>
+                            ${need.phoneNumber ? `<p style="margin:5px 0; font-size: 0.85rem;">📞 <strong>Contact:</strong> ${need.phoneNumber}</p>` : ''}
+                            <p style="margin:5px 0">Volunteers: ${need.volunteersMatched || 0} / ${need.volunteersNeeded}</p>
+                            <button class="btn btn-filled" style="padding: 5px 10px; font-size: 0.7rem; width: 100%; margin-top: 10px;" onclick="volunteerForNeed(${need.id})">Volunteer Now</button>
+                        </div>
+                    `;
+                    infoWindow.setContent(content);
+                    infoWindow.open(map, marker);
+                });
+                markers.push(marker);
+            });
+        }
+
+        function populateVolunteerLogin() {
+            const select = document.getElementById('volunteer-login-select');
+            if(!select) return;
+            const vols = getVolunteers();
+            select.innerHTML = '<option value="" disabled selected>Select your profile...</option>';
+            vols.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v.id;
+                opt.textContent = `${v.name} (${v.id})`;
+                select.appendChild(opt);
+            });
+        }
+
+        window.switchVolunteerTab = function(tab) {
+            const regContainer = document.getElementById('volunteer-form-container');
+            const loginContainer = document.getElementById('volunteer-login-container');
+            const regTab = document.getElementById('tab-register');
+            const loginTab = document.getElementById('tab-login');
+
+            if (tab === 'register') {
+                regContainer.style.display = 'block';
+                loginContainer.style.display = 'none';
+                regTab.classList.add('active');
+                loginTab.classList.remove('active');
+            } else {
+                regContainer.style.display = 'none';
+                loginContainer.style.display = 'block';
+                regTab.classList.remove('active');
+                loginTab.classList.add('active');
+                populateVolunteerLogin();
+            }
+        };
+
+        window.loginAsVolunteer = function() {
+            const select = document.getElementById('volunteer-login-select');
+            const volId = select.value;
+            if (!volId) return showToast("Please select a profile to sign in.");
+
+            const vols = getVolunteers();
+            const vol = vols.find(v => v.id === volId);
+            if (vol) {
+                currentVolunteer = vol;
+                userLocation = { lat: vol.lat, lng: vol.lng };
+                
+                document.getElementById('volunteer-form-container').style.display = 'none';
+                document.getElementById('volunteer-login-container').style.display = 'none';
+                document.querySelector('.volunteer-tabs').style.display = 'none';
+                document.getElementById('volunteer-section-title').textContent = "My Volunteer Dashboard";
+                
+                const display = document.getElementById('passport-display');
+                display.style.display = 'block';
+                document.getElementById('welcome-msg').textContent = `Welcome Back, ${vol.name}!`;
+                renderPassport(vol);
+                
+                showToast(`Signed in as ${vol.name}`);
+                if (MapManager.instance) {
+                    if (MapManager.isGoogle && typeof map !== 'undefined') {
+                        map.setCenter(userLocation);
+                        map.setZoom(13);
+                    } else if (MapManager.isLeaflet) {
+                        MapManager.instance.setView([vol.lat, vol.lng], 13);
+                    }
+                }
+            }
+        };
+
+        window.findNeedsNearMe = function() {
+            if (currentVolunteer) {
+                userLocation = { lat: currentVolunteer.lat, lng: currentVolunteer.lng };
+            }
+
+            if (!userLocation) return showToast("Location not available. Please allow GPS or Sign In.");
+            
+            const filtered = getNeeds().filter(n => {
+                let dist;
+                if (MapManager.isGoogle && google.maps.geometry) {
+                    dist = google.maps.geometry.spherical.computeDistanceBetween(
+                        new google.maps.LatLng(userLocation.lat, userLocation.lng),
+                        new google.maps.LatLng(n.lat, n.lng)
+                    );
+                } else {
+                    dist = calculateDistance(userLocation.lat, userLocation.lng, n.lat, n.lng) * 1000;
+                }
+                return dist <= 10000;
+            });
+
+            renderMarkers(filtered);
+            showToast(`Found ${filtered.length} needs within 10km of your location.`);
+            
+            if (MapManager.isGoogle && typeof map !== 'undefined') {
+                map.setZoom(13);
+                map.setCenter(userLocation);
+            } else if (MapManager.isLeaflet && MapManager.instance) {
+                MapManager.instance.setView([userLocation.lat, userLocation.lng], 14);
+            }
+        };
+
+        window.resetMapFilter = () => {
+            renderMarkers();
+            showToast("Showing all community needs.");
+        };
+
+        window.autofillLocation = function() {
+            const handleSuccess = (p) => {
+                const lat = p.coords.latitude;
+                const lng = p.coords.longitude;
+                if (!isWithinTrichy(lat, lng)) {
+                    showToast("Error: Current location is outside Trichy region.");
+                    return;
+                }
+                userLocation = { lat, lng };
+                document.getElementById('need-lat').value = lat.toFixed(6);
+                document.getElementById('need-lng').value = lng.toFixed(6);
+                showToast("Location Captured");
+            };
+
+            const options = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
+
+            if (userLocation && isWithinTrichy(userLocation.lat, userLocation.lng)) {
+                document.getElementById('need-lat').value = userLocation.lat.toFixed(6);
+                document.getElementById('need-lng').value = userLocation.lng.toFixed(6);
+                showToast("Location Autofilled from Memory");
+            } else {
+                showToast("Acquiring GPS Signal...");
+                navigator.geolocation.getCurrentPosition(handleSuccess, (err) => {
+                    const msg = err.code === 1 ? "Permission denied. Check browser settings." : "GPS timeout. Try clicking the map manually.";
+                    showToast(msg);
+                }, options);
+            }
+        };
+
+        // --- FEATURE 2: SMART MATCH ---
+        window.runSmartMatch = function(demo = false) {
+            const container = document.getElementById('match-results-container');
+            container.innerHTML = '';
+            
+            const needs = getNeeds();
+            const vols = getVolunteers();
+
+            if (!demo && (needs.length === 0 || vols.length === 0)) {
+                return alert("Need data to perform match");
+            }
+
+            let matches = [];
+            needs.forEach(need => {
+                vols.forEach(vol => {
+                    const skillOverlap = vol.skills.filter(s => need.title.toLowerCase().includes(s) || need.category.toLowerCase() === s).length;
+                    const urgencyWeight = need.urgency === 'HIGH' ? 1.0 : (need.urgency === 'MEDIUM' ? 0.6 : 0.2);
+                    const recency = 1 - ( (Date.now() - need.time) / (1000 * 60 * 60 * 24 * 30) ); // Normalize over 30 days
+                    
+                    const score = Math.round( (skillOverlap * 50) + (urgencyWeight * 30) + (Math.max(0, recency) * 20) );
+                    if (score > 30) {
+                        matches.push({ need, vol, score, skills: vol.skills.filter(s => need.title.toLowerCase().includes(s)) });
+                    }
+                });
+            });
+
+            matches.sort((a,b) => b.score - a.score);
+
+            if (matches.length === 0) {
+                container.innerHTML = '<p style="text-align: center; opacity: 0.5;">No strong matches found yet.</p>';
+            } else {
+                matches.slice(0, 5).forEach((m, i) => {
+                    const card = document.createElement('div');
+                    card.className = `match-card ${i === 0 ? 'matched-highlight' : ''}`;
+                    const color = m.score > 80 ? '#28a745' : (m.score > 50 ? '#f0ad4e' : '#888');
+                    
+                    card.innerHTML = `
+                        <div style="flex: 1">
+                            <h4 style="margin:0">${m.need.title}</h4>
+                            <p style="font-size: 0.8rem; opacity: 0.7;">Matched with ${m.vol.name}</p>
+                        </div>
+                        <div style="text-align: right">
+                            <span style="font-weight: 700; color: ${color}">Match Score: ${m.score}%</span>
+                            <div class="match-score-bar">
+                                <div class="match-score-fill" style="width: ${m.score}%; background: ${color}"></div>
+                            </div>
+                            <div style="margin-top: 5px;">
+                                ${m.vol.skills.slice(0, 2).map(s => `<span class="skill-tag" style="margin: 2px; font-size: 0.7rem;">${s}</span>`).join('')}
+                            </div>
+                        </div>
+                        <button class="btn btn-outline" style="margin-left: 20px; font-size: 0.8rem;" onclick="notifyMatch(this, '${m.vol.name}', \`${m.need.title}\`, '${m.vol.email || ""}', '${m.need.phoneNumber || ""}')">Notify</button>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+        };
+
+        window.notifyMatch = async function(btn, name, needTitle, targetEmail, phoneNumber = "") {
+            btn.textContent = "Notified ✓";
+            btn.disabled = true;
+            btn.style.borderColor = "#28a745";
+            btn.style.color = "#28a745";
+            
+            // Local Alert Log
+            const log = getAlertLog();
+            log.unshift({
+                name: name,
+                need: needTitle || "Crisis Request",
+                time: "Just now"
+            });
+            saveAlertLog(log.slice(0, 15));
+            renderAlertsLog();
+
+            // Firebase Personalized Notification
+            if (auth.currentUser) {
+                try {
+                    await addDoc(collection(db, "notifications"), {
+                        fromName: auth.currentUser.displayName || "A Coordinator",
+                        fromUid: auth.currentUser.uid,
+                        toEmail: targetEmail || "", // We should try to get this from the volunteer data
+                        message: `notified you about: "${needTitle}"${phoneNumber ? ` (📞 Contact: ${phoneNumber})` : ""}`,
+                        timestamp: Date.now(),
+                        read: false,
+                        type: "match"
+                    });
+                } catch (e) {
+                    console.error("Error sending notification:", e);
+                }
+            }
+
+            showWhatsAppToast();
+            showToast("Alert sent via WhatsApp/SMS");
+        };
+
+        // --- NOTIFICATION ENGINE ---
+        function setupNotificationListener(user) {
+            if (notificationListener) notificationListener();
+            
+            const q = query(
+                collection(db, "notifications"),
+                where("toEmail", "==", user.email),
+                orderBy("timestamp", "desc")
+            );
+
+            notificationListener = onSnapshot(q, (snapshot) => {
+                currentNotifications = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                updateNotifUI();
+                
+                // Check for new unread notifications and show toast
+                const newUnread = snapshot.docChanges().filter(c => c.type === 'added' && !c.doc.data().read);
+                if (newUnread.length > 0 && !snapshot.metadata.hasPendingWrites) {
+                    const latest = newUnread[0].doc.data();
+                    showToast(`New message from ${latest.fromName}`);
+                }
+            });
+        }
+
+        window.toggleNotifDropdown = () => {
+            const dropdown = document.getElementById('notif-dropdown');
+            dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+        };
+
+        function updateNotifUI() {
+            const list = document.getElementById('notif-list');
+            const badge = document.getElementById('notif-badge');
+            const unreadCount = currentNotifications.filter(n => !n.read).length;
+
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount;
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+
+            if (currentNotifications.length === 0) {
+                list.innerHTML = `<p style="padding: 30px; opacity: 0.5; font-size: 0.85rem; text-align: center;">You're all caught up!</p>`;
+                return;
+            }
+
+            list.innerHTML = currentNotifications.map(n => `
+                <div class="notif-item ${n.read ? '' : 'unread'}" onclick="markAsRead('${n.id}')">
+                    <div>
+                        <span class="notif-from">${n.fromName}</span> ${n.message}
+                    </div>
+                    <div class="notif-time">${new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                </div>
+            `).join('');
+        }
+
+        window.markAsRead = async (id) => {
+            try {
+                await updateDoc(doc(db, "notifications", id), { read: true });
+            } catch (e) { console.error(e); }
+        };
+
+        window.markAllNotifsRead = async () => {
+            if (currentNotifications.length === 0) return;
+            const batch = writeBatch(db);
+            currentNotifications.forEach(n => {
+                if (!n.read) {
+                    batch.update(doc(db, "notifications", n.id), { read: true });
+                }
+            });
+            await batch.commit();
+            showToast("All notifications marked as read");
+        };
+
+        // Close dropdown when clicking outside
+        window.addEventListener('click', (e) => {
+            if (!e.target.closest('#notification-bell-container')) {
+                document.getElementById('notif-dropdown').style.display = 'none';
+            }
+        });
+
+        // --- FEATURE 3: VOLUNTEER PASSPORT ---
+        document.getElementById('volunteer-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('volunteer-name').value;
+            const skills = document.getElementById('volunteer-skills').value.split(',').map(s => s.trim().toLowerCase());
+            const availability = document.getElementById('volunteer-availability').value;
+            const lat = document.getElementById('volunteer-lat').value;
+            const lng = document.getElementById('volunteer-lng').value;
+            
+            if (!lat || !lng) {
+                showToast("Location is mandatory! Please click 'Capture My Location'.");
+                const gpsBtn = document.querySelector('#volunteer-form .form-btn[onclick="getVolunteerGPS()"]');
+                gpsBtn.style.borderColor = "#d9534f";
+                gpsBtn.animate([
+                    { transform: 'translateX(0)' },
+                    { transform: 'translateX(-5px)' },
+                    { transform: 'translateX(5px)' },
+                    { transform: 'translateX(0)' }
+                ], { duration: 300 });
+                return;
+            }
+            
+            const newVol = {
+                id: "VOL-" + Math.floor(Math.random() * 9000 + 1000),
+                name,
+                email: auth.currentUser ? auth.currentUser.email : "", 
+                skills,
+                availability,
+                lat: lat ? parseFloat(lat) : null,
+                lng: lng ? parseFloat(lng) : null,
+                timestamp: Date.now()
+            };
+
+            const vols = getVolunteers();
+            vols.push(newVol);
+            saveVolunteers(vols);
+
+            currentVolunteer = newVol;
+            userLocation = { lat: newVol.lat, lng: newVol.lng };
+
+            document.getElementById('volunteer-form-container').style.display = 'none';
+            document.querySelector('.volunteer-tabs').style.display = 'none';
+            document.getElementById('volunteer-section-title').textContent = "My Volunteer Dashboard";
+            
+            document.getElementById('passport-display').style.display = 'block';
+            renderPassport(newVol);
+            populateVolunteerLogin();
+            showToast(`Registered and signed in as ${newVol.name}`);
+        });
+
+        function renderPassport(vol) {
+            const colors = ['#1a2e1a', '#28a745', '#d9534f', '#f0ad4e', '#007bff'];
+            const color = colors[vol.name.length % colors.length];
+            const initials = vol.name.split(' ').map(n => n[0]).join('').toUpperCase();
+            
+            const target = document.getElementById('passport-card-target');
+            target.innerHTML = `
+                <div class="passport-card" id="final-passport">
+                    <div class="passport-avatar" style="background: ${color}">${initials}</div>
+                    <h2 style="margin:0">${vol.name}</h2>
+                    <p class="passport-id">${vol.id}</p>
+                    <div style="text-align: left; margin: 20px 0;">
+                        <p style="font-size: 0.8rem; margin-bottom: 5px;"><strong>SKILLS</strong></p>
+                        <div>${vol.skills.map(s => `<span class="skill-tag">${s}</span>`).join('')}</div>
+                        <p style="font-size: 0.8rem; margin: 15px 0 5px;"><strong>AVAILABILITY</strong></p>
+                        <span class="skill-tag" style="background: #1a2e1a; color: white;">${vol.availability}</span>
+                    </div>
+                    <div class="passport-score">
+                        <span>Impact Score: 0 🌟</span><br>
+                        <span style="font-size: 0.8rem; opacity: 0.7;">Missions Completed: 0</span>
+                    </div>
+                    ${vol.lat ? `<p style="font-size: 0.7rem; opacity: 0.5;">Registered at ${vol.lat.toFixed(2)}, ${vol.lng.toFixed(2)}</p>` : ''}
+                    <div class="passport-footer">
+                        <button class="btn btn-outline" style="flex:1; font-size: 0.8rem;" onclick="sharePassport('${vol.name}', '${vol.skills.join(', ')}')">Share</button>
+                        <button class="btn btn-filled" style="flex:1; font-size: 0.8rem;" onclick="downloadPassport()">Download</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        window.downloadPassport = () => {
+            const card = document.getElementById('final-passport');
+            html2canvas(card, { backgroundColor: '#E8EDE6', scale: 2 }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = `HELP_INDIA_INITIATIVE_Passport.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        };
+
+        window.sharePassport = (name, skills) => {
+            const text = `I just joined HELP INDIA INTIATIVE as a Volunteer! My skills: ${skills}. Let's make an impact together! 🌟`;
+            navigator.clipboard.writeText(text).then(() => showToast("Summary copied to clipboard!"));
+        };
+
+        window.getVolunteerGPS = function() {
+            const status = document.getElementById('volunteer-gps-status');
+            status.textContent = "Acquiring coordinates...";
+            const options = { enableHighAccuracy: true, timeout: 5000, maximumAge: 0 };
+
+            navigator.geolocation.getCurrentPosition(p => {
+                const lat = p.coords.latitude;
+                const lng = p.coords.longitude;
+                if (!isWithinTrichy(lat, lng)) {
+                    status.textContent = "Error: Registered outside Trichy region.";
+                    status.style.color = "#d9534f";
+                    showToast("Registration available for Trichy region only.");
+                    return;
+                }
+                document.getElementById('volunteer-lat').value = lat;
+                document.getElementById('volunteer-lng').value = lng;
+                status.textContent = `Location Captured: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+                status.style.color = "#28a745";
+            }, err => {
+                const msg = err.code === 1 ? "Permission denied." : "GPS timeout.";
+                status.textContent = `${msg} Please allow access or use map.`;
+                status.style.color = "#d9534f";
+            }, options);
+        };
+
+        // --- FEATURE 4: PWA / INSTALL ---
+        function setupPWA() {
+            // Manifest
+            const iconCanvas = document.createElement('canvas');
+            iconCanvas.width = 192; iconCanvas.height = 192;
+            const ictx = iconCanvas.getContext('2d');
+            ictx.fillStyle = '#1A2E1A'; ictx.fillRect(0,0,192,192);
+            ictx.fillStyle = '#E8EDE6'; ictx.font = 'bold 100px DM Sans'; ictx.textAlign = 'center';
+            ictx.fillText('H', 96, 130);
+            const iconUrl = iconCanvas.toDataURL();
+
+            const manifest = {
+                name: "HELP INDIA INTIATIVE",
+                short_name: "HELP INDIA INTIATIVE",
+                start_url: ".",
+                display: "standalone",
+                background_color: "#E8EDE6",
+                theme_color: "#1A2E1A",
+                icons: [{src: iconUrl, sizes: "192x192", type: "image/png"}]
+            };
+            const manifestStr = JSON.stringify(manifest);
+            const blob = new Blob([manifestStr], {type: 'application/json'});
+            const manifestURL = URL.createObjectURL(blob);
+            document.querySelector('#manifest-link').setAttribute('href', manifestURL);
+
+            // Service Worker
+            if ('serviceWorker' in navigator) {
+                const swCode = `
+                    const CACHE = 'help-india-cache-v1';
+                    self.addEventListener('install', (e) => {
+                        e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/'])));
+                    });
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+                    });
+                `;
+                const swBlob = new Blob([swCode], {type: 'text/javascript'});
+                const swUrl = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(swUrl).then(reg => console.log('SW Registered'));
+            }
+
+            // Install Prompt
+            let deferredPrompt;
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                const btn = document.getElementById('pwa-install-btn');
+                btn.style.display = 'inline-block';
+                btn.onclick = () => {
+                    deferredPrompt.prompt();
+                    deferredPrompt.userChoice.then((choice) => {
+                        if (choice.outcome === 'accepted') {
+                            btn.textContent = "✓ Installed";
+                            btn.disabled = true;
+                        }
+                        deferredPrompt = null;
+                    });
+                };
+            });
+
+            // Offline status
+            window.addEventListener('online', () => document.getElementById('offline-banner').style.display = 'none');
+            window.addEventListener('offline', () => document.getElementById('offline-banner').style.display = 'block');
+            if(!navigator.onLine) document.getElementById('offline-banner').style.display = 'block';
+        }
+
+        // --- FEATURE 5: WHATSAPP ALERT & LOG ---
+        document.getElementById('need-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            
+            const title = document.getElementById('need-title').value;
+            const phone = document.getElementById('need-phone').value;
+            const category = document.getElementById('need-category').value;
+            const urgency = document.getElementById('need-urgency').value;
+            const volunteersNeeded = parseInt(document.getElementById('volunteers-needed').value);
+            const lat = parseFloat(document.getElementById('need-lat').value);
+            const lng = parseFloat(document.getElementById('need-lng').value);
+
+            if (isNaN(lat) || isNaN(lng)) {
+                return showToast("Please select a location on the map first.");
+            }
+
+            if (!isWithinTrichy(lat, lng)) {
+                return showToast("Error: Location must be within Trichy region.");
+            }
+
+            const newNeed = {
+                id: Date.now(),
+                title,
+                phoneNumber: phone,
+                category,
+                urgency,
+                volunteersNeeded,
+                volunteersMatched: 0,
+                lat,
+                lng,
+                time: Date.now()
+            };
+
+            const needs = getNeeds();
+            needs.push(newNeed);
+            saveNeeds(needs);
+
+            // Update UI
+            renderMarkers();
+            renderChart();
+            showToast("Community Need Submitted Successfully!");
+            document.getElementById('need-form').reset();
+
+            // Alerts for HIGH urgency
+            if (urgency === 'HIGH') {
+                showWhatsAppToast();
+                logAlert(title);
+            }
+        });
+
+        function showWhatsAppToast() {
+            const toast = document.getElementById('whatsapp-alert');
+            toast.style.display = 'flex';
+            setTimeout(() => { toast.style.display = 'none'; }, 4000);
+        }
+
+        function logAlert(needTitle) {
+            const vols = getVolunteers().slice(0, 3);
+            const log = getAlertLog();
+            vols.forEach(v => {
+                log.unshift({
+                    name: v.name,
+                    need: needTitle,
+                    time: "Just now"
+                });
+            });
+            saveAlertLog(log.slice(0, 15)); // Keep last 15
+            renderAlertsLog();
+        }
+
+        function renderAlertsLog() {
+            const container = document.getElementById('alerts-log-container');
+            const log = getAlertLog();
+            if (log.length === 0) return;
+            
+            container.innerHTML = log.map(a => `
+                <div class="alert-card">
+                    <div style="background: #25D366; color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 1 1-7.6-11.7 8.38 8.38 0 0 1 3.8.9L21 3z"/></svg>
+                    </div>
+                    <div style="flex: 1">
+                        <span style="font-weight: 700;">${a.name}</span> notified — <span style="opacity: 0.8">${a.need}</span>
+                        <div style="font-size: 0.7rem; opacity: 0.5;">${a.time}</div>
+                    </div>
+                    <div class="delivered-badge">Delivered ✓</div>
+                </div>
+            `).join('');
+        }
+
+        // --- CORE UI RENDER ---
+        function renderChart() {
+            const ctx = document.getElementById('needs-chart').getContext('2d');
+            
+            // Random data for demo purposes
+            const randomData = [
+                Math.floor(Math.random() * 50) + 10,
+                Math.floor(Math.random() * 50) + 10,
+                Math.floor(Math.random() * 50) + 10,
+                Math.floor(Math.random() * 50) + 10,
+                Math.floor(Math.random() * 50) + 10
+            ];
+
+            if (chartInstance) chartInstance.destroy();
+
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Food', 'Health', 'Education', 'Shelter', 'Transport'],
+                    datasets: [{
+                        label: 'Active Community Needs',
+                        data: randomData,
+                        backgroundColor: '#1A2E1A',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.05)' } },
+                        x: { grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('generic-toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        window.showHelp = function() {
+            showToast("For queries, email us at support.helpindia@gmail.com");
+        };
+
+        function setupParticleCanvas() {
+            const canvas = document.getElementById('hero-canvas');
+            const ctx = canvas.getContext('2d');
+            let particles = [];
+            
+            function resize() {
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            class P {
+                constructor() { this.init(); }
+                init() {
+                    this.x = Math.random() * canvas.width;
+                    this.y = Math.random() * canvas.height;
+                    this.vx = (Math.random() - 0.5) * 0.5;
+                    this.vy = (Math.random() - 0.5) * 0.5;
+                    this.s = Math.random() * 2;
+                }
+                update() {
+                    this.x += this.vx; this.y += this.vy;
+                    if(this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                    if(this.y < 0 || this.y > canvas.height) this.vy *= -1;
+                }
+                draw() {
+                    ctx.fillStyle = 'rgba(26, 46, 26, 0.4)';
+                    ctx.beginPath(); ctx.arc(this.x, this.y, this.s, 0, Math.PI*2); ctx.fill();
+                }
+            }
+
+            for(let i=0; i<150; i++) particles.push(new P());
+            function anim() {
+                ctx.clearRect(0,0,canvas.width, canvas.height);
+                particles.forEach(p => { p.update(); p.draw(); });
+                requestAnimationFrame(anim);
+            }
+            anim();
+        }
+
+        function stringToColor(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+            let color = '#';
+            for (let i = 0; i < 3; i++) {
+                let v = (hash >> (i * 8)) & 0xFF;
+                color += ('00' + v.toString(16)).substr(-2);
+            }
+            return color;
+        }
+
+        function openDonationModal() {
+            document.getElementById('donation-modal').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeDonationModal() {
+            document.getElementById('donation-modal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        function selectAmount(amt, btn) {
+            document.querySelectorAll('.amount-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('custom-donation-input').value = amt;
+        }
+
+        function clearPresets() {
+            document.querySelectorAll('.amount-btn').forEach(b => b.classList.remove('active'));
+        }
+
+        function processDonation() {
+            const val = document.getElementById('custom-donation-input').value;
+            if(!val || val <= 0) {
+                showToast("Please enter a valid amount");
+                return;
+            }
+            showToast(`Redirecting to secure gateway for ₹${val}...`);
+            setTimeout(() => {
+                closeDonationModal();
+                showToast("This is a simulation. In a real app, you'd be at checkout!");
+            }, 1500);
+        }
+
+        window.volunteerForNeed = (id) => {
+            const needs = getNeeds();
+            const n = needs.find(x => x.id === id);
+            if(n) {
+                n.volunteersMatched = (n.volunteersMatched || 0) + 1;
+                saveNeeds(needs);
+                showToast("Thank you for volunteering!");
+                renderMarkers();
+            }
+        };
+
+    </script>
+    <script>
+        // --- MAP MANAGER & UTILITIES ---
+        const MapManager = {
+            isGoogle: false,
+            isLeaflet: false,
+            instance: null,
+            markers: [],
+            leafletMarkers: [],
+            
+            async init() {
+                const key = process.env.VITE_GOOGLE_MAPS_API_KEY || '';
+                const hasKey = key && key.length > 5;
+                
+                if (hasKey) {
+                    try {
+                        await this.loadGoogleMaps(key);
+                        return;
+                    } catch (e) {
+                        console.error("Google Maps load failed, using Leaflet fallback", e);
+                    }
+                }
+                
+                console.warn("No Google Maps API Key. Activating Leaflet (OpenStreetMap) Mode.");
+                this.initLeaflet();
+            },
+
+            loadGoogleMaps(key) {
+                return new Promise((resolve) => {
+                    const originalInitMap = window.initMap;
+                    window.initMap = () => {
+                        this.isGoogle = true;
+                        if (typeof originalInitMap === 'function') originalInitMap();
+                        this.instance = window.map; 
+                        resolve();
+                    };
+                    const script = document.createElement('script');
+                    script.src = `https://maps.googleapis.com/maps/api/js?key=${key}&libraries=geometry&callback=initMap`;
+                    script.async = true;
+                    script.onerror = () => {
+                        this.initLeaflet();
+                        resolve();
+                    };
+                    document.head.appendChild(script);
+                    
+                    // Timeout fallback
+                    setTimeout(() => {
+                        if (!this.isGoogle && !this.isLeaflet) {
+                            this.initLeaflet();
+                            resolve();
+                        }
+                    }, 5000);
+                });
+            },
+
+            initLeaflet() {
+                if (this.isLeaflet) return;
+                this.isLeaflet = true;
+                this.isGoogle = false;
+                
+                const mapEl = document.getElementById('map');
+                mapEl.innerHTML = ''; // Clear fallback UI
+                
+                const trichy = [10.7905, 78.7047];
+                const bounds = L.latLngBounds([10.65, 78.55], [10.95, 78.85]);
+
+                this.instance = L.map('map', {
+                    zoomControl: false,
+                    minZoom: 12,
+                    maxBounds: bounds,
+                    maxBoundsViscosity: 1.0
+                }).setView(trichy, 13);
+                
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap contributors'
+                }).addTo(this.instance);
+                
+                this.instance.on('click', (e) => {
+                    document.getElementById('need-lat').value = e.latlng.lat.toFixed(6);
+                    document.getElementById('need-lng').value = e.latlng.lng.toFixed(6);
+                    showToast("Location selected on map");
+                });
+
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(p => {
+                        const loc = [p.coords.latitude, p.coords.longitude];
+                        userLocation = { lat: p.coords.latitude, lng: p.coords.longitude };
+                        this.instance.setView(loc, 14);
+                    });
+                }
+                
+                this.renderLeafletMarkers();
+            },
+
+            renderLeafletMarkers(filtered = null) {
+                if (!this.isLeaflet) return;
+                
+                this.leafletMarkers.forEach(m => this.instance.removeLayer(m));
+                this.leafletMarkers = [];
+                
+                const data = filtered || getNeeds();
+                data.forEach(need => {
+                    const color = need.urgency === 'HIGH' ? '#d9534f' : (need.urgency === 'MEDIUM' ? '#f0ad4e' : '#28a745');
+                    const marker = L.circleMarker([need.lat, need.lng], {
+                        radius: 8,
+                        fillColor: color,
+                        color: "#fff",
+                        weight: 2,
+                        opacity: 1,
+                        fillOpacity: 0.9
+                    }).addTo(this.instance);
+                    
+                    marker.bindPopup(`
+                        <div style="font-family: inherit; color: #1a2e1a;">
+                            <h4 style="margin:0 0 5px">${need.title}</h4>
+                            <p style="margin:0 0 10px; font-size: 0.8rem; font-weight: 700; color: ${color}">${need.urgency}</p>
+                            ${need.phoneNumber ? `<p style="margin:5px 0; font-size: 0.85rem;">📞 <strong>Contact:</strong> ${need.phoneNumber}</p>` : ''}
+                            <button onclick="volunteerForNeed(${need.id})" class="btn btn-filled" style="width:100%; padding:5px; font-size:0.75rem;">Volunteer</button>
+                        </div>
+                    `);
+                    this.leafletMarkers.push(marker);
+                });
+            },
+
+            zoom(delta) {
+                if (!this.instance) return;
+                const currentZoom = this.isGoogle ? this.instance.getZoom() : this.instance.getZoom();
+                this.instance.setZoom(currentZoom + delta);
+            }
+        };
+
+        // --- HAVERSINE DISTANCE HELPER ---
+        function isWithinTrichy(lat, lng) {
+            return lat >= 10.65 && lat <= 10.95 && lng >= 78.55 && lng <= 78.85;
+        }
+
+        function calculateDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Radius of earth in km
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c;
+        }
+    </script>
+</body>
+</html>
